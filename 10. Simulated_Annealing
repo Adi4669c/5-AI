@@ -1,0 +1,123 @@
+import random
+import math
+
+N = 8
+
+# Calculate number of attacking queen pairs
+def calculate_cost(board):
+    conflicts = 0
+
+    for i in range(N):
+        for j in range(i + 1, N):
+
+            if (board[i] == board[j] or
+                abs(board[i] - board[j]) == abs(i - j)):
+
+                conflicts += 1
+
+    return conflicts
+
+
+# Generate a neighbouring state
+def generate_neighbor(board):
+    new_board = board.copy()
+
+    col = random.randint(0, N - 1)
+
+    row = random.choice(
+        [r for r in range(N) if r != board[col]]
+    )
+
+    new_board[col] = row
+
+    return new_board
+
+
+# Simulated Annealing Algorithm
+def simulated_annealing():
+
+    # Initial random board
+    current = [random.randint(0, N - 1)
+               for _ in range(N)]
+
+    # Initial temperature
+    T = 100.0
+
+    # Cooling rate
+    cooling_rate = 0.995
+
+    # Minimum temperature
+    min_temp = 0.001
+
+    while T > min_temp:
+
+        current_cost = calculate_cost(current)
+
+        # Check solution
+        if current_cost == 0:
+            return current
+
+        # Generate next state
+        next_state = generate_neighbor(current)
+
+        next_cost = calculate_cost(next_state)
+
+        # Calculate energy difference
+        delta = current_cost - next_cost
+
+        # Accept better solution
+        if delta > 0:
+            current = next_state
+
+        else:
+            # Calculate acceptance probability
+            probability = math.exp(delta / T)
+
+            # Accept worse solution probabilistically
+            if random.random() < probability:
+                current = next_state
+
+        # Decrease temperature
+        T = T * cooling_rate
+
+    return current
+
+
+# Main Program
+solution = None
+
+# Restart until solution is found
+for attempt in range(1, 101):
+
+    result = simulated_annealing()
+
+    if calculate_cost(result) == 0:
+        solution = result
+        break
+
+
+# Display the chessboard
+if solution is not None:
+
+    print("8 Queens Solution")
+    print("-----------------")
+
+    for row in range(N):
+        for col in range(N):
+
+            if solution[col] == row:
+                print("Q", end=" ")
+            else:
+                print(".", end=" ")
+
+        print()
+
+    print("\nTemperature: Initial = 100.0")
+    print("Cooling Rate: 0.995")
+    print("Attacking Pairs:",
+          calculate_cost(solution))
+
+    print("Solution Found in Attempt:", attempt)
+
+else:
+    print("Solution not found. Run again.")
