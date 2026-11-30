@@ -1,0 +1,79 @@
+def is_var(term):
+    return term[0].islower()
+
+def negate(pred):
+    return pred[1:] if pred.startswith("~") else "~" + pred
+
+def fmt(clause):
+    return " V ".join(f"{p}({', '.join(a)})" for p, a in clause) if clause else "{}"
+
+def unify(args1, args2):
+    theta = {}
+    for x, y in zip(args1, args2):
+        x, y = theta.get(x, x), theta.get(y, y)
+        if x != y:
+            if is_var(x): theta[x] = y
+            elif is_var(y): theta[y] = x
+            else: return None
+    return theta
+
+def resolve(c1, c2):
+    resolvents = []
+    for l1 in c1:
+        for l2 in c2:
+            if l1[0] == negate(l2[0]):
+                theta = unify(l1[1], l2[1])
+                if theta is not None:
+                    rem = [l for l in c1 if l != l1] + [l for l in c2 if l != l2]
+                    sub_clause = []
+                    for p, args in rem:
+                        lit = (p, [theta.get(a, a) for a in args])
+                        if lit not in sub_clause:
+                            sub_clause.append(lit)
+                    resolvents.append((sub_clause, theta))
+    return resolvents
+
+def print_proof(key, history):
+    if history[key] is None: return
+    c1, c2, theta = history[key]
+    print_proof(tuple((p, tuple(a)) for p, a in c1), history)
+    print_proof(tuple((p, tuple(a)) for p, a in c2), history)
+    sub = f" with {theta}" if theta else ""
+    print(f"Resolved [{fmt(c1)}] AND [{fmt(c2)}]{sub}\n   ==> {fmt([(p, list(a)) for p, a in key])}\n")
+
+def fol_resolution(kb, negated_query):
+    clauses = kb + [negated_query]
+    history = {tuple((p, tuple(a)) for p, a in c): None for c in clauses}
+
+    while True:
+        new_clauses = []
+        for i in range(len(clauses)):
+            for j in range(i + 1, len(clauses)):
+                for res, theta in resolve(clauses[i], clauses[j]):
+                    key = tuple((p, tuple(a)) for p, a in res)
+                    if key not in history:
+                        history[key] = (clauses[i], clauses[j], theta)
+                        new_clauses.append(res)
+                        if not res:
+                            print("[SUCCESS] Empty clause {} derived!\n")
+                            print_proof(key, history)
+                            return True
+        if not new_clauses:
+            print("[FAILED] Query cannot be proved.")
+            return False
+        clauses.extend(new_clauses)
+
+KB = [
+    [("~food", ["x"]), ("likes", ["John", "x"])],                  # a
+    [("food", ["Apple"])],                                         # b
+    [("food", ["Vegetables"])],                                    # c
+    [("~eats", ["y", "z"]), ("killed", ["y"]), ("food", ["z"])],   # d
+    [("eats", ["Anil", "Peanuts"])],                               # e
+    [("alive", ["Anil"])],                                         # f
+    [("~eats", ["Anil", "w"]), ("eats", ["Harry", "w"])],          # g
+    [("killed", ["g"]), ("alive", ["g"])],                         # h
+    [("~alive", ["k"]), ("~killed", ["k"])]                        # i
+]
+negated_query = [("~likes", ["John", "Peanuts"])]
+
+fol_resolution(KB, negated_query)
