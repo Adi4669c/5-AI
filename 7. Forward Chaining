@@ -1,54 +1,45 @@
-# Alpha-Beta Pruning Algorithm
+# Forward Chaining Algorithm
 
-def alpha_beta(node, alpha, beta, maximizing):
+KB = {
+    "American(Robert)",
+    "Enemy(A,America)",
+    "Owns(A,T1)",
+    "Missile(T1)"
+}
 
-    if isinstance(node, int):
-        return node
+def forward_chaining(KB):
+    while True:
+        new = set()
 
-    if maximizing:
-        best = float('-inf')
+        if "Missile(T1)" in KB:
+            new.add("Weapon(T1)")
 
-        for child in node:
-            value = alpha_beta(child, alpha, beta, False)
+        if "Missile(T1)" in KB and "Owns(A,T1)" in KB:
+            new.add("Sells(Robert,T1,A)")
 
-            best = max(best, value)
-            alpha = max(alpha, best)
+        if "Enemy(A,America)" in KB:
+            new.add("Hostile(A)")
 
-            if alpha >= beta:
-                break
+        if {"American(Robert)", "Weapon(T1)",
+            "Sells(Robert,T1,A)", "Hostile(A)"}.issubset(KB):
+            new.add("Criminal(Robert)")
 
-        return best
+        if new.issubset(KB):
+            break
 
-    else:
-        best = float('inf')
+        KB.update(new)
+        print("New Facts:", new)
 
-        for child in node:
-            value = alpha_beta(child, alpha, beta, True)
+    return "Criminal(Robert)" in KB
 
-            best = min(best, value)
-            beta = min(beta, best)
-            if beta <= alpha:
-                break
 
-        return best
+print("Initial Knowledge Base:", KB)
+result = forward_chaining(KB)
 
-game_tree = [
-    [
-        [10, 9],
-        [14, 18]
-    ],
-    [
-        [5, 4],
-        [50, 3]
-    ]
-]
+print("\nQuery: Criminal(Robert)")
+print("Result:", result)
 
-alpha = float('-inf')
-beta = float('inf')
-
-result = alpha_beta(game_tree, alpha, beta, True)
-
-print("Alpha-Beta Pruning")
-print("------------------")
-print("Optimal value of MAX node:", result)
-print("Pruned nodes: 18, 50, 3")
+if result:
+    print("Robert is Criminal.")
+else:
+    print("Robert is not proved Criminal.")
