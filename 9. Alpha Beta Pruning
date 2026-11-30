@@ -1,0 +1,54 @@
+# Alpha-Beta Pruning Algorithm
+
+def alpha_beta(node, alpha, beta, maximizing):
+
+    if isinstance(node, int):
+        return node
+
+    if maximizing:
+        best = float('-inf')
+
+        for child in node:
+            value = alpha_beta(child, alpha, beta, False)
+
+            best = max(best, value)
+            alpha = max(alpha, best)
+
+            if alpha >= beta:
+                break
+
+        return best
+
+    else:
+        best = float('inf')
+
+        for child in node:
+            value = alpha_beta(child, alpha, beta, True)
+
+            best = min(best, value)
+            beta = min(beta, best)
+            if beta <= alpha:
+                break
+
+        return best
+
+game_tree = [
+    [
+        [10, 9],
+        [14, 18]
+    ],
+    [
+        [5, 4],
+        [50, 3]
+    ]
+]
+
+alpha = float('-inf')
+beta = float('inf')
+
+result = alpha_beta(game_tree, alpha, beta, True)
+
+print("Alpha-Beta Pruning")
+print("------------------")
+print("Optimal value of MAX node:", result)
+print("Pruned nodes: 18, 50, 3")
